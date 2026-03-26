@@ -331,6 +331,7 @@ end
 function PopoutFrame:Layout()
 	local container = self:GetParent()
 	local toolbar = ConsolePortToolbar;
+	if not container or not toolbar or not self.props then return end;
 	local delta = self.inverted and -1 or 1;
 	local orientation = self.inverted and 'TOP' or 'BOTTOM';
 
@@ -350,6 +351,7 @@ function PopoutFrame:Layout()
 end
 
 function PopoutFrame:MoveMicroButtons()
+	if not self.props then return end;
 	self.Divider1:SetShown(self.props.micromenu)
 	if not self.props.micromenu then return end;
 	for button, index in pairs(self.MicroButtons) do
@@ -397,6 +399,7 @@ function PopoutFrame:SetActive(active)
 end
 
 function PopoutFrame:SetProps(props, inverted)
+	if not props then return end;
 	self.inverted = inverted;
 	self.props = props;
 	self.Eye:SetShown(props.eye)
@@ -405,7 +408,7 @@ function PopoutFrame:SetProps(props, inverted)
 end
 
 function PopoutFrame:OnOverrideMicroMenuPosition(...)
-	if not self.props.micromenu then return end;
+	if not self.props or not self.props.micromenu then return end;
 	if not MicroMenu then return end;
 	for button in pairs(self.MicroButtons) do
 		button:SetParent(MicroMenu)
@@ -414,7 +417,7 @@ function PopoutFrame:OnOverrideMicroMenuPosition(...)
 end
 
 function PopoutFrame:OnUpdateMicroButtonsParent(...)
-	if not self.props.micromenu then return end;
+	if not self.props or not self.props.micromenu then return end;
 	self:MoveMicroButtons()
 	self:MarkDirty()
 end
@@ -454,7 +457,9 @@ function CPToolbar:OnEnter()
 end
 
 function CPToolbar:OnSizeChanged()
-	self.PopoutContainer.PopoutFrame:Layout()
+	if self.PopoutContainer and self.PopoutContainer.PopoutFrame then
+		self.PopoutContainer.PopoutFrame:Layout()
+	end
 	if ( not self.XPBar ) then return end;
 	self.XPBar:SetWidth(self:GetWidth() * 0.8)
 	self.XPBar:UpdateBarsShown()

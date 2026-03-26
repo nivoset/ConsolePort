@@ -322,37 +322,52 @@ function CPAPI.SetAtlas(object, id, useAtlasSize, flipHorz, flipVert, hWrapMode,
 		return false, false;
 	end
 	if not ( isCustom or flipHorz or flipVert or hWrapMode or vWrapMode or sData ) then
-		object:SetAtlas(id, useAtlasSize);
-		return true, false;
+		local ok = pcall(object.SetAtlas, object, id, useAtlasSize)
+		if ok then
+			return true, false;
+		end
 	end
 	if useAtlasSize then
 		object:SetSize(info.width, info.height);
 	end
-	object:SetTexture(info.file or info.filename, hWrapMode, vWrapMode);
+	local ok = pcall(object.SetTexture, object, info.file or info.filename, hWrapMode, vWrapMode)
+	if not ok then
+		return false, false;
+	end
 	object:SetTexCoord(
 		flipHorz and info.rightTexCoord or info.leftTexCoord,
 		flipHorz and info.leftTexCoord or info.rightTexCoord,
 		flipVert and info.bottomTexCoord or info.topTexCoord,
 		flipVert and info.topTexCoord or info.bottomTexCoord
 	);
-	object:SetHorizTile(info.tilesHorizontally);
-	object:SetVertTile(info.tilesVertically);
+	if object.SetHorizTile then
+		object:SetHorizTile(info.tilesHorizontally);
+	end
+	if object.SetVertTile then
+		object:SetVertTile(info.tilesVertically);
+	end
 	---@class UITextureSliceData
 	sData = sData or info.sliceData or {};
-	object:SetTextureSliceMargins(
-		sData.marginLeft   or 0,
-		sData.marginTop    or 0,
-		sData.marginRight  or 0,
-		sData.marginBottom or 0
-	);
-	object:SetTextureSliceMode(sData.sliceMode or 0);
+	if object.SetTextureSliceMargins then
+		object:SetTextureSliceMargins(
+			sData.marginLeft   or 0,
+			sData.marginTop    or 0,
+			sData.marginRight  or 0,
+			sData.marginBottom or 0
+		);
+	end
+	if object.SetTextureSliceMode then
+		object:SetTextureSliceMode(sData.sliceMode or 0);
+	end
 	return true, true;
 end
 
 function CPAPI.SetTextureOrAtlas(object, info, sizeTexture, sizeAtlas)
 	local textureOrAtlas, isAtlas, useAtlasSize = unpack(info)
 	if isAtlas then
-		object:SetAtlas(textureOrAtlas, useAtlasSize)
+		if not CPAPI.SetAtlas(object, textureOrAtlas, useAtlasSize) then
+			object:SetTexture(nil)
+		end
 		if sizeAtlas then
 			object:SetSize(unpack(sizeAtlas))
 		end

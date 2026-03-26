@@ -141,6 +141,7 @@ function Control:ToggleHintFocus(frame, enabled)
 end
 
 function Control:RegisterHintForFrame(frame, key, text, enabled)
+	if not frame then return end;
 	self.StoredHints[frame] = self.StoredHints[frame] or {}
 	self.StoredHints[frame][key] = {text = text, enabled = enabled}
 end
@@ -153,14 +154,16 @@ end
 
 function Control:AddHint(key, text)
 	local binding = self:GetUIControlBinding(key)
-	if binding then
-		local hint = self.HintBar.focus and self.HintBar:GetHintFromPool(key, true)
-		if hint then
-			hint:SetData(binding, text)
+	if binding and self.HintBar.focus then
+		local hint = self.HintBar:GetHintFromPool(key, true)
+		if not hint then return end;
+		local ok = pcall(hint.SetData, hint, binding, text)
+		if ok and hint.hasData then
 			hint:Enable()
 			self:RegisterHintForFrame(self.focus, key, text, true)
 			return hint
 		end
+		hint:Hide()
 	end
 end
 

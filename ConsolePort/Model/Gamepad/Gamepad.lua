@@ -576,11 +576,12 @@ end
 function GamepadAPI.SetIconToTexture(obj, iconID, style, iconSize, atlasSize)
 	if not iconID then return obj:SetTexture(nil) end;
 	local icon = db(('Icons/%s/%s'):format(style or 64, iconID))
-	if ( type(icon) == 'string' ) then
-		CPAPI.SetTextureOrAtlas(obj, {icon, GamepadAPI.UseAtlasIcons}, iconSize, atlasSize)
-		return true;
+	if ( type(icon) ~= 'string' ) then
+		icon = GamepadAPI:GetIconPath('ALL_MISSING', style)
 	end
-	return false;
+	local isAtlas = GamepadAPI.UseAtlasIcons and not icon:match('[/\\]')
+	CPAPI.SetTextureOrAtlas(obj, {icon, isAtlas}, iconSize, atlasSize)
+	return true;
 end
 
 ---------------------------------------------------------------

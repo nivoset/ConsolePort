@@ -20,6 +20,7 @@ CPHintMixin = {}
 function CPHintMixin:OnLoad()
 	self.bar = self:GetParent()
 	self.Text:SetShadowOffset(2, -2)
+	self.hasData = false;
 end
 
 function CPHintMixin:OnShow()
@@ -53,10 +54,23 @@ function CPHintMixin:GetText()
 end
 
 function CPHintMixin:SetData(icon, text)
-	db.Gamepad.SetIconToTexture(self.Icon, icon)
-	self.Text:SetText(text)
-	self:SetWidth(self.Text:GetStringWidth() + self.Icon:GetWidth() + 18)
-	self:UpdateParentWidth()
+	self.Icon:SetSize(32, 32)
+	local hasText = type(text) == 'string' and text:len() > 0;
+	local hasIcon = icon and db.Gamepad.SetIconToTexture(self.Icon, icon) or false;
+
+	if not hasIcon then
+		self.Icon:SetTexture(nil)
+		self.Icon:SetWidth(0)
+	end
+
+	self.Text:SetText(hasText and text or nil)
+	self.hasData = hasText or hasIcon;
+
+	local width = self.hasData and (self.Text:GetStringWidth() + self.Icon:GetWidth() + 18) or 0;
+	self:SetWidth(width)
+	if self.bar and not self.bar.isResetting then
+		self:UpdateParentWidth()
+	end
 	self:ClearTimer()
 end
 
@@ -88,6 +102,7 @@ CPHintBarMixin = {}
 
 function CPHintBarMixin:OnLoad()
 	self.Hints = {}
+	self.lastWidth = 0;
 	self:SetAlpha(0)
 	self:SetParent(UIParent)
 	self:SetIgnoreParentAlpha(true)
@@ -109,6 +124,10 @@ function CPHintBarMixin:Hide()
 end
 
 function CPHintBarMixin:AdjustWidth(newWidth)
+	if self.lastWidth == newWidth then
+		return;
+	end
+	self.lastWidth = newWidth;
 	self:SetScript('OnUpdate', function(self)
 		local width = self:GetWidth()
 		local diff = newWidth - width
@@ -124,13 +143,13 @@ end
 function CPHintBarMixin:Update()
 	local width, previousHint = 0
 	for _, hint in db.table.spairs(self.Hints, HintSort) do
-		hint:ClearAllPoints()
-		if previousHint then
-			hint:SetPoint('LEFT', previousHint.Text, 'RIGHT', 16, 0)
-		else
-			hint:SetPoint('LEFT', self, 'LEFT', 0, 0)
-		end
 		if hint:IsVisible() then
+			hint:ClearAllPoints()
+			if previousHint then
+				hint:SetPoint('LEFT', previousHint.Text, 'RIGHT', 16, 0)
+			else
+				hint:SetPoint('LEFT', self, 'LEFT', 0, 0)
+			end
 			width = width + hint:GetWidth()
 			previousHint = hint
 		end
@@ -139,9 +158,14 @@ function CPHintBarMixin:Update()
 end
 
 function CPHintBarMixin:Reset()
+	self.isResetting = true;
+	self.lastWidth = 0;
+	self:SetScript('OnUpdate', nil)
+	self:SetWidth(0)
 	for _, hint in pairs(self.Hints) do
 		hint:Hide()
 	end
+	self.isResetting = nil;
 end
 
 function CPHintBarMixin:GetHintFromPool(key, showBar)
@@ -167,9 +191,12 @@ function CPHintBarMixin:AddHint(key, text)
 	local binding = db.UIHandle:GetUIControlBinding(key)
 	if binding then
 		local hint = self:GetHintFromPool(key)
-		hint:SetData(binding, text)
-		hint:Enable()
-		return hint
+		local ok = pcall(hint.SetData, hint, binding, text)
+		if ok and hint.hasData then
+			hint:Enable()
+			return hint
+		end
+		hint:Hide()
 	end
 end
 
@@ -205,8 +232,10 @@ end
 
 function CPHintFocusMixin:HideHints()
 	if self.hints then
-		for key in pairs(hints) do
-			self.handle:RemoveHint(key)
+		for key in pairs(self.hints) do
+			if self.handle then
+				self.handle:RemoveHint(key)
+			end
 		end
 	end
 end
